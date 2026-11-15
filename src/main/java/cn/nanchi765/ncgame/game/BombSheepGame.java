@@ -203,7 +203,9 @@ public class BombSheepGame implements Listener, IMinigame {
     @EventHandler
     public void onEntityDamage(EntityDamageEvent event) {
         if (!isGameActive(this)) return;
-        event.setCancelled(true);
+        if (event.getEntity() instanceof Player) {
+            event.setCancelled(true);
+        }
     }
 
     /**

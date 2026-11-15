@@ -58,6 +58,7 @@ public class ChefMGame implements Listener, IMinigame {
     private final Map<Location, Player> furnaceUsers = new HashMap<>();
     private final Map<Location, ChefMConfig.ChestConfig> chestConfigMap = new HashMap<>();
     private final Map<Location, ItemStack[]> chestSnapshots = new HashMap<>();
+    private final Map<Location, Integer> chestViewers = new HashMap<>();
     private final Random random = new Random();
 
 
@@ -110,6 +111,7 @@ public class ChefMGame implements Listener, IMinigame {
         furnaceUsers.clear();
         chestConfigMap.clear();
         chestSnapshots.clear();
+        chestViewers.clear();
         announceResults();
         HandlerList.unregisterAll(this);
     }
@@ -330,12 +332,22 @@ public class ChefMGame implements Listener, IMinigame {
         if (event.getInventory().getHolder() instanceof Chest) {
             Chest chest = (Chest) event.getInventory().getHolder();
             Location loc = chest.getBlock().getLocation();
-            if (chestConfigMap.containsKey(loc)) chestSnapshots.put(loc, event.getInventory().getContents().clone());
+            if (chestConfigMap.containsKey(loc)) {
+                int viewers = chestViewers.getOrDefault(loc, 0);
+                // 只有第一个打开的人拍快照,后面的人打开时不覆盖
+                if (viewers == 0) chestSnapshots.put(loc, event.getInventory().getContents().clone());
+                chestViewers.put(loc, viewers + 1);
+            }
         }
 
         if (event.getInventory().getHolder() instanceof Furnace) {
             Furnace furnace = (Furnace) event.getInventory().getHolder();
             Location loc = furnace.getBlock().getLocation();
+            Player player = (Player) event.getPlayer();
+            if (!GameUtils.isAlive(player) || player.getGameMode() == GameMode.SPECTATOR) {
+                event.setCancelled(true);
+                return;
+            }
 
             // 打开熔炉时确保有煤炭
             ensureFurnaceCoal(furnace);
@@ -379,8 +391,15 @@ public class ChefMGame implements Listener, IMinigame {
             Location loc = chest.getBlock().getLocation();
             ChefMConfig.ChestConfig cc = chestConfigMap.get(loc);
             if (cc != null) {
-                ItemStack[] snapshot = chestSnapshots.remove(loc);
-                if (snapshot != null && !contentsEqual(snapshot, inv.getContents())) refillChest(cc, inv);
+                int left = chestViewers.getOrDefault(loc, 0) - 1;
+                if (left > 0) {
+                    // 还有人开着这个箱子,只减少人数,不删快照也不刷新
+                    chestViewers.put(loc, left);
+                } else {
+                    chestViewers.remove(loc);
+                    ItemStack[] snapshot = chestSnapshots.remove(loc);
+                    if (snapshot != null && !contentsEqual(snapshot, inv.getContents())) refillChest(cc, inv);
+                }
             }
         }
     }
