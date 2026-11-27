@@ -91,7 +91,7 @@ public class OneHitKillGame implements Listener, IMinigame {
     private void initPlayer(Player player, Location spawn, ItemStack bow) {
         player.teleport(spawn);
         player.getInventory().setItem(0, bow.clone());
-        player.getInventory().setItem(9, new ItemStack(Material.ARROW));
+        player.getInventory().setItem(1, new ItemStack(Material.ARROW, 32));
     }
 
     // ======================== 结算阶段辅助 ========================
