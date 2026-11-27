@@ -214,7 +214,6 @@ public class BombSheepGame implements Listener, IMinigame {
     private ItemStack createShears() {
         ItemStack shears = new ItemStack(Material.SHEARS, 1);
         ItemMeta meta = shears.getItemMeta();
-        meta.setDisplayName(ChatColor.GREEN + "剪毛剪刀");
         shears.setItemMeta(meta);
         return shears;
     }

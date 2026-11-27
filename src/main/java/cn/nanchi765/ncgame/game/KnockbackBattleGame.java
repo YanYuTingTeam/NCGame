@@ -248,7 +248,7 @@ public class KnockbackBattleGame implements Listener, IMinigame {
     public void eliminatePlayer(Player player) {
         t.add(player);
         for (Player p : gameManager.getPlayers()) {
-            p.sendTitle("", ChatColor.AQUA + player.getName() + "被击落了", 10, 30, 10);
+            p.sendTitle("", ChatColor.AQUA + player.getName() + "飞出去了", 10, 30, 10);
         }
         gameManager.eliminatePlayer(player);
     }
