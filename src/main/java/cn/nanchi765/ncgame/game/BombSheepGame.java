@@ -42,6 +42,7 @@ public class BombSheepGame implements Listener, IMinigame {
 
     // 出生点分配记录
     private final Map<UUID, Location> spawnAssignments = new HashMap<>();
+    private final Set<UUID> shearedSheep = new HashSet<>();
 
     public BombSheepGame(JavaPlugin plugin, BombSheepConfig config) {
         this.plugin = plugin;
@@ -103,6 +104,7 @@ public class BombSheepGame implements Listener, IMinigame {
     public void end() {
         cleanupSheep();
         cancelSheepTask();
+        shearedSheep.clear();
 
         // 按羊毛数排名：多的在前，数量相同并列
         Map<Player, Integer> playerRank = RankUtils.buildCompetitionRanking(
@@ -137,6 +139,7 @@ public class BombSheepGame implements Listener, IMinigame {
 
         Sheep sheep = (Sheep) event.getEntity();
         if (!activeSheep.contains(sheep)) return;
+        if (!shearedSheep.add(sheep.getUniqueId())) return;
 
         // 炸弹判定
         if (random.nextDouble() < config.getExplodeChance()) {
