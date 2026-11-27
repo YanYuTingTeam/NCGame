@@ -62,28 +62,50 @@ game:
   furnace-lock:
     enabled: true
     message: "&c该熔炉正在被其他玩家使用!"
-  # 任务（保留原有的收集任务，可使用动物掉落物或箱子物品）
+  # 每回合从下方任务池随机抽取并打乱顺序的任务数
+  task-count: 8
+  # 任务池（可无限追加,每回合随机抽 task-count 个;任务可来自动物掉落或箱子物品+熔炉烹饪）
   tasks:
     1:
-      material: PORKCHOP
-      amount: 3
-      description: "&f收集 3 个生猪排"
-      display-name: "生猪排"
+      material: CAKE
+      amount: 1
+      display-name: "&9&l蛋糕"
     2:
-      material: BEEF
-      amount: 2
-      description: "&f收集 2 个生牛肉"
-      display-name: "生牛肉"
+      material: PUMPKIN_PIE
+      amount: 1
+      display-name: "&9&l南瓜派"
     3:
-      material: CHICKEN
-      amount: 5
-      description: "&f收集 5 个生鸡肉"
-      display-name: "生鸡肉"
+      material: COOKED_FISH
+      amount: 1
+      display-name: "&c&l烤鱼"
     4:
-      material: MUTTON
-      amount: 3
-      description: "&f收集 3 个生羊肉"
-      display-name: "生羊肉"
+      material: GRILLED_PORK
+      amount: 1
+      display-name: "§c§l烤猪排"
+    5:
+      material: COOKED_BEEF
+      amount: 1
+      display-name: "§c§l烤牛排"
+    6:
+      material: COOKED_CHICKEN
+      amount: 1
+      display-name: "§c§l烤鸡肉"
+    7:
+      material: COOKED_MUTTON
+      amount: 1
+      display-name: "§c§l烤羊肉"
+    8:
+      material: COOKED_RABBIT
+      amount: 1
+      display-name: "§c§l烤兔肉"
+    9:
+      material: BREAD
+      amount: 1
+      display-name: "&9&l面包"
+    10:
+      material: COOKIE
+      amount: 1
+      display-name: "&9&l曲奇饼"
   prepare-time: 10
   game-time: 300
   countdown-sound: true

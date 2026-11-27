@@ -66,7 +66,10 @@ public class ChefMGame implements Listener, IMinigame {
         this.plugin = plugin;
         this.config = config;
         this.gameManager = NCGame.getInstance().getGameManager();
-        this.tasks = config.getTasks();
+        List<ChefMConfig.Task> allTasks = config.getTasks();
+        Collections.shuffle(allTasks);
+        int count = Math.max(0, Math.min(config.getTaskCount(), allTasks.size()));
+        this.tasks = new ArrayList<>(allTasks.subList(0, count));
         this.chestConfigs = config.getChestConfigs();
     }
 
@@ -96,6 +99,8 @@ public class ChefMGame implements Listener, IMinigame {
     @Override
     public void start() {
         for (Player player : gameManager.getAlivePlayers()) {
+            // 准备阶段开着箱子/熔炉的界面跨入游戏,开局先关闭,防止瞬间搬空物资
+            player.closeInventory();
             int idx = taskIndex.getOrDefault(player, 0);
             if (idx < tasks.size()) {
                 ChefMConfig.Task task = tasks.get(idx);
@@ -326,9 +331,10 @@ public class ChefMGame implements Listener, IMinigame {
 
     @EventHandler
     public void onInventoryOpen(InventoryOpenEvent event) {
-        if (!isGameActive(this)) return;
         if (!(event.getPlayer() instanceof Player)) return;
 
+        // 物资箱的快照与人数不依赖游戏状态:准备阶段打开的箱子若不拍快照,
+        // 开局瞬间搬空后关闭时因快照缺失将永远不再刷新
         if (event.getInventory().getHolder() instanceof Chest) {
             Chest chest = (Chest) event.getInventory().getHolder();
             Location loc = chest.getBlock().getLocation();
@@ -339,6 +345,8 @@ public class ChefMGame implements Listener, IMinigame {
                 chestViewers.put(loc, viewers + 1);
             }
         }
+
+        if (!isGameActive(this)) return;
 
         if (event.getInventory().getHolder() instanceof Furnace) {
             Furnace furnace = (Furnace) event.getInventory().getHolder();
@@ -368,23 +376,9 @@ public class ChefMGame implements Listener, IMinigame {
 
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent event) {
-        if (!isGameActive(this)) return;
         if (!(event.getPlayer() instanceof Player)) return;
 
-        // 熔炉关闭：释放锁定 + 补充煤炭
-        if (event.getInventory().getHolder() instanceof Furnace) {
-            Furnace furnace = (Furnace) event.getInventory().getHolder();
-            Location loc = furnace.getBlock().getLocation();
-            Player currentUser = furnaceUsers.get(loc);
-            if (currentUser != null && currentUser.equals(event.getPlayer())) {
-                furnaceUsers.remove(loc);
-            }
-            // 关闭时补充煤炭
-            ensureFurnaceCoal(furnace);
-            event.getPlayer().sendMessage("§e你离开了熔炉,其他人可以使用它.");
-        }
-
-        // 箱子关闭后：内容变化则立即刷新
+        // 箱子关闭:与 open 一致不依赖游戏状态,内容变化则立即刷新
         Inventory inv = event.getInventory();
         if (inv.getHolder() instanceof Chest) {
             Chest chest = (Chest) inv.getHolder();
@@ -401,6 +395,21 @@ public class ChefMGame implements Listener, IMinigame {
                     if (snapshot != null && !contentsEqual(snapshot, inv.getContents())) refillChest(cc, inv);
                 }
             }
+        }
+
+        if (!isGameActive(this)) return;
+
+        // 熔炉关闭：释放锁定 + 补充煤炭
+        if (event.getInventory().getHolder() instanceof Furnace) {
+            Furnace furnace = (Furnace) event.getInventory().getHolder();
+            Location loc = furnace.getBlock().getLocation();
+            Player currentUser = furnaceUsers.get(loc);
+            if (currentUser != null && currentUser.equals(event.getPlayer())) {
+                furnaceUsers.remove(loc);
+            }
+            // 关闭时补充煤炭
+            ensureFurnaceCoal(furnace);
+            event.getPlayer().sendMessage("§e你离开了熔炉,其他人可以使用它.");
         }
     }
 

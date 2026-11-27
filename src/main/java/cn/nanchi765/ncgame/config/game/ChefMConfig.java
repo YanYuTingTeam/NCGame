@@ -145,6 +145,11 @@ public class ChefMConfig implements GameConfig {
         return list;
     }
 
+    // 每回合从任务池随机抽取的数量
+    public int getTaskCount() {
+        return config.getInt("game.task-count", 8);
+    }
+
     // 任务
     public List<Task> getTasks() {
         List<Task> tasks = new ArrayList<>();
@@ -162,6 +167,10 @@ public class ChefMConfig implements GameConfig {
                 String path = "game.tasks." + key;
                 String matName = config.getString(path + ".material", "STONE");
                 Material material = Material.matchMaterial(matName);
+                if (material == null) {
+                    Bukkit.getLogger().warning("厨神任务 " + key + " 的材质无效,已跳过: " + matName);
+                    continue;
+                }
                 int amount = config.getInt(path + ".amount", 1);
                 String desc = ChatColor.translateAlternateColorCodes('&',
                         config.getString(path + ".description", "收集物品"));
