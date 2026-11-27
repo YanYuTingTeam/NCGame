@@ -53,16 +53,8 @@ public class CleanupGame implements Listener, IMinigame {
             return;
         }
 
-        // 发放工具
-        ItemStack shears = createItem(config.getShearsMaterial(), config.getShearsName());
-        ItemStack axe = createItem(config.getAxeMaterial(), config.getAxeName());
-        ItemStack shovel = createItem(config.getShovelMaterial(), config.getShovelName());
-
         for (Player p : gameManager.getAlivePlayers()) {
             p.teleport(spawn);
-            p.getInventory().setItem(0, shears);
-            p.getInventory().setItem(1, axe);
-            p.getInventory().setItem(2, shovel);
         }
 
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -79,8 +71,16 @@ public class CleanupGame implements Listener, IMinigame {
 
     @Override
     public void start() {
+        // 发放工具
+        ItemStack shears = createItem(config.getShearsMaterial(), config.getShearsName());
+        ItemStack axe = createItem(config.getAxeMaterial(), config.getAxeName());
+        ItemStack shovel = createItem(config.getShovelMaterial(), config.getShovelName());
+
         for (Player player : gameManager.getAlivePlayers()) {
             player.setGameMode(GameMode.SURVIVAL);
+            player.getInventory().setItem(0, shears);
+            player.getInventory().setItem(1, axe);
+            player.getInventory().setItem(2, shovel);
         }
     }
 
