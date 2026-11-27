@@ -55,6 +55,7 @@ public class BombSheepGame implements Listener, IMinigame {
 
     @Override
     public void prepare() {
+        shearedSheep.clear();
 
         List<Player> players = gameManager.getAlivePlayers();
         List<Location> spawns = new ArrayList<>(config.getSpawnLocations());
@@ -155,6 +156,7 @@ public class BombSheepGame implements Listener, IMinigame {
         activeSheep.remove(sheep);
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (sheep.isValid()) sheep.remove();
+            shearedSheep.remove(sheep.getUniqueId());
         });
     }
 
