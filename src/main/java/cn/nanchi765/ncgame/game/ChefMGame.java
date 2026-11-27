@@ -117,8 +117,20 @@ public class ChefMGame implements Listener, IMinigame {
         chestConfigMap.clear();
         chestSnapshots.clear();
         chestViewers.clear();
+        clearChefAnimals();
         announceResults();
         HandlerList.unregisterAll(this);
+    }
+
+    private void clearChefAnimals() {
+        World world = config.getWorld();
+        if (world == null) return;
+        for (Entity entity : world.getEntities()) {
+            String name = entity.getCustomName();
+            if (name != null && name.startsWith(ANIMAL_NAME_PREFIX)) {
+                entity.remove();
+            }
+        }
     }
 
     private void spawnVillagers() {
