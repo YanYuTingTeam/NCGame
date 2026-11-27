@@ -81,11 +81,11 @@ game:
     4:
       material: GRILLED_PORK
       amount: 1
-      display-name: "§c§l烤猪排"
+      display-name: "§c§l熟猪排"
     5:
       material: COOKED_BEEF
       amount: 1
-      display-name: "§c§l烤牛排"
+      display-name: "§c§l牛排"
     6:
       material: COOKED_CHICKEN
       amount: 1

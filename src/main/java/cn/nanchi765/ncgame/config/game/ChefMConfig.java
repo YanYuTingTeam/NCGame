@@ -285,6 +285,8 @@ public class ChefMConfig implements GameConfig {
                     return "§c§l烤兔肉";
                 case COOKED_CHICKEN:
                     return "§c§l烤鸡肉";
+                case COOKED_MUTTON:
+                    return "§c§l烤羊肉";
                 case COOKED_FISH:
                     return "&c&l烤鱼";
                 case BREAD:
@@ -292,9 +294,9 @@ public class ChefMConfig implements GameConfig {
                 case CAKE:
                     return "§9§l蛋糕";
                 case GRILLED_PORK:
-                    return "§c§l烤猪排";
+                    return "§c§l熟猪排";
                 case COOKED_BEEF:
-                    return "§c§l烤牛排";
+                    return "§c§l牛排";
                 case PUMPKIN_PIE:
                     return "§9§l南瓜派";
                 case COOKIE:
