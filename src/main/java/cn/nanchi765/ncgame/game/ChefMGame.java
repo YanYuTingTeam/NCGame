@@ -32,6 +32,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
 
@@ -44,6 +45,8 @@ public class ChefMGame implements Listener, IMinigame {
     private static final String ANIMAL_NAME_PREFIX = "chef_";
     private static final int CHEF_SWORD_SLOT = 0;
     private static final int TASK_DISPLAY_SLOT = 8;
+    private static final long ANIMAL_SPAWN_INTERVAL = 20L;
+    private static final int ANIMAL_SPAWN_BATCH = 3;
 
     // ==================== 字段 ====================
 
@@ -60,6 +63,7 @@ public class ChefMGame implements Listener, IMinigame {
     private final Map<Location, ItemStack[]> chestSnapshots = new HashMap<>();
     private final Map<Location, Integer> chestViewers = new HashMap<>();
     private final Random random = new Random();
+    private BukkitTask animalSpawnTask;
 
 
     public ChefMGame(JavaPlugin plugin, ChefMConfig config) {
@@ -82,7 +86,6 @@ public class ChefMGame implements Listener, IMinigame {
         }
 
         spawnVillagers();
-        spawnAnimals();
         setupAllChests();
 
         for (Player p : gameManager.getAlivePlayers()) {
@@ -109,6 +112,7 @@ public class ChefMGame implements Listener, IMinigame {
                         10, 80, 10);
             }
         }
+        startAnimalSpawning();
     }
 
     @Override
@@ -117,6 +121,10 @@ public class ChefMGame implements Listener, IMinigame {
         chestConfigMap.clear();
         chestSnapshots.clear();
         chestViewers.clear();
+        if (animalSpawnTask != null) {
+            animalSpawnTask.cancel();
+            animalSpawnTask = null;
+        }
         clearChefAnimals();
         announceResults();
         HandlerList.unregisterAll(this);
@@ -143,25 +151,59 @@ public class ChefMGame implements Listener, IMinigame {
         }
     }
 
-    private void spawnAnimals() {
+    private void startAnimalSpawning() {
         RegionBounds bounds = RegionBounds.from(config.getAnimalRegionPos1(), config.getAnimalRegionPos2());
         if (bounds == null) return;
+        Map<String, Integer> targets = config.getAnimals();
+        int total = 0;
+        for (int count : targets.values()) total += count;
+        if (total <= 0) return;
 
-        for (Map.Entry<String, Integer> entry : config.getAnimals().entrySet()) {
-            EntityType entityType;
-            try {
-                entityType = EntityType.valueOf(entry.getKey());
-            } catch (IllegalArgumentException e) {
-                plugin.getLogger().warning("未知动物类型: " + entry.getKey());
-                continue;
+        animalSpawnTask = new BukkitRunnable() {
+            @Override
+            public void run() {
+                if (!isGameActive(ChefMGame.this)) {
+                    cancel();
+                    return;
+                }
+                Map<EntityType, Integer> current = countChefAnimals(bounds);
+                int spawned = 0;
+                for (Map.Entry<String, Integer> entry : targets.entrySet()) {
+                    if (spawned >= ANIMAL_SPAWN_BATCH) break;
+                    EntityType type;
+                    try {
+                        type = EntityType.valueOf(entry.getKey());
+                    } catch (IllegalArgumentException e) {
+                        continue;
+                    }
+                    int need = entry.getValue() - current.getOrDefault(type, 0);
+                    for (int i = 0; i < need && spawned < ANIMAL_SPAWN_BATCH; i++) {
+                        spawnAnimal(bounds, type);
+                        spawned++;
+                    }
+                }
+                if (spawned == 0) cancel();
             }
-            for (int i = 0; i < entry.getValue(); i++) {
-                Location loc = bounds.randomLocation(random);
-                Entity entity = bounds.world.spawnEntity(loc, entityType);
-                entity.setCustomName(ANIMAL_NAME_PREFIX + entityType.name().toLowerCase());
-                entity.setCustomNameVisible(false);
+        }.runTaskTimer(plugin, ANIMAL_SPAWN_INTERVAL, ANIMAL_SPAWN_INTERVAL);
+    }
+
+    private Map<EntityType, Integer> countChefAnimals(RegionBounds bounds) {
+        Map<EntityType, Integer> counts = new HashMap<>();
+        for (Entity entity : bounds.getNearbyEntities()) {
+            if (!entity.isValid() || entity.isDead()) continue;
+            String name = entity.getCustomName();
+            if (name != null && name.startsWith(ANIMAL_NAME_PREFIX)) {
+                counts.merge(entity.getType(), 1, Integer::sum);
             }
         }
+        return counts;
+    }
+
+    private void spawnAnimal(RegionBounds bounds, EntityType type) {
+        Location loc = bounds.randomLocation(random);
+        Entity entity = bounds.world.spawnEntity(loc, type);
+        entity.setCustomName(ANIMAL_NAME_PREFIX + type.name().toLowerCase());
+        entity.setCustomNameVisible(false);
     }
 
     private void setupAllChests() {
@@ -461,6 +503,7 @@ public class ChefMGame implements Listener, IMinigame {
     @EventHandler
     public void onEntityDeath(EntityDeathEvent event) {
         if (!isGameActive(this)) return;
+        if (animalSpawnTask != null && !animalSpawnTask.isCancelled()) return;
 
         Entity entity = event.getEntity();
         if (!(entity instanceof Animals)) return;
