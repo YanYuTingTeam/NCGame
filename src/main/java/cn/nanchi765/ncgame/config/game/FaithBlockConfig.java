@@ -104,7 +104,7 @@ public class FaithBlockConfig implements GameConfig {
     }
 
     public int getChangeInterval() {
-        return config.getInt("game.change-interval", 4);
+        return config.getInt("game.change-interval", 5);
     }
 
     public int getProbWhiteToYellow() {
@@ -152,7 +152,7 @@ public class FaithBlockConfig implements GameConfig {
 
     @Override
     public String subtitle() {
-        return ChatColor.DARK_GREEN + "地面会变色并消失！" + ChatColor.WHITE + "白->" + ChatColor.YELLOW + "黄->" + ChatColor.GOLD + "橙->" + ChatColor.RED + "红->" + ChatColor.WHITE + "消失";
+        return ChatColor.DARK_GREEN + "地面会变色并消失!" + ChatColor.WHITE + "白->" + ChatColor.YELLOW + "黄->" + ChatColor.GOLD + "橙->" + ChatColor.RED + "红->" + ChatColor.WHITE + "消失";
     }
 
     @Override

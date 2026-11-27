@@ -16,7 +16,7 @@ game:
       y: 64.0
       z: 10.0
   death-y: 0.0
-  change-interval: 4          # 每多少 tick 执行一次变色（默认 4 tick = 0.2 秒）
+  change-interval: 5          # 每多少 tick 执行一次变色（默认 5 tick = 0.25 秒）
   change-amount-min: 10       # 每次最少变色方块数
   change-amount-max: 20       # 每次最多变色方块数
   probabilities:
