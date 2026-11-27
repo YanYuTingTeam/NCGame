@@ -578,9 +578,7 @@ public class ChefMGame implements Listener, IMinigame {
         player.sendMessage("§a美食家非常满意,你获得了1个赞 ！");
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
 
-        String completeMsg = ChatColor.GREEN + player.getName() + " "
-                + ChatColor.AQUA + "完成了 " + ChatColor.RED + task.getDisplayName()
-                + ChatColor.AQUA + "！";
+        String completeMsg = "§2"+player.getName()+" §b完成了 "+ task.getDisplayName()+ "§b！";
 
         player.getInventory().setItem(TASK_DISPLAY_SLOT, getTaskItem(player));
 

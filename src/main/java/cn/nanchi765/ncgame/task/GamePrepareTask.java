@@ -64,7 +64,10 @@ public class GamePrepareTask implements Runnable {
                     }
                 }
             }
-
+            if (countdown == 0) {
+                this.cancel();
+                gameManager.setGamePlayingTask(new GamePlayingTask(gameManager, minigame));
+            }
             return;
         }
 
