@@ -17,6 +17,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BlockVector;
 
 import java.util.*;
 
@@ -37,6 +38,8 @@ public class SnakeGame implements Listener, IMinigame {
     private final double deathY;
     private BukkitTask vanishTask;
     private final List<Player> t = new ArrayList<>();
+    private final Set<BlockVector> vanishedBlocks = new HashSet<>();
+    private final Map<Player, BlockVector> lastFootBlocks = new HashMap<>();
 
     public SnakeGame(JavaPlugin plugin, SnakeConfig config) {
         this.plugin = plugin;
@@ -83,12 +86,23 @@ public class SnakeGame implements Listener, IMinigame {
                 }
                 for (Player p : gameManager.getAlivePlayers()) {
                     Location loc = p.getLocation();
-                    int baseY = loc.getBlockY() - 1;
-                    for (int bx = (int) Math.floor(loc.getX() - PLAYER_HALF_WIDTH); bx <= (int) Math.floor(loc.getX() + PLAYER_HALF_WIDTH); bx++) {
-                        for (int bz = (int) Math.floor(loc.getZ() - PLAYER_HALF_WIDTH); bz <= (int) Math.floor(loc.getZ() + PLAYER_HALF_WIDTH); bz++) {
-                            Block below = loc.getWorld().getBlockAt(bx, baseY, bz);
-                            if (vanishBlockSet.contains(below.getType().name())) {
-                                below.setType(Material.AIR);
+                    int footY = loc.getBlockY();
+                    BlockVector footVec = new BlockVector(loc.getBlockX(), footY, loc.getBlockZ());
+                    BlockVector belowVec = new BlockVector(loc.getBlockX(), footY - 1, loc.getBlockZ());
+                    Block below = loc.getWorld().getBlockAt(loc.getBlockX(), footY - 1, loc.getBlockZ());
+                    if (vanishBlockSet.contains(below.getType().name())) {
+                        below.setType(Material.AIR);
+                        vanishedBlocks.add(belowVec);
+                    }
+                    BlockVector last = lastFootBlocks.put(p, footVec);
+                    if (footVec.equals(last) && p.isOnGround() && vanishedBlocks.contains(belowVec)) {
+                        for (int bx = (int) Math.floor(loc.getX() - PLAYER_HALF_WIDTH); bx <= (int) Math.floor(loc.getX() + PLAYER_HALF_WIDTH); bx++) {
+                            for (int bz = (int) Math.floor(loc.getZ() - PLAYER_HALF_WIDTH); bz <= (int) Math.floor(loc.getZ() + PLAYER_HALF_WIDTH); bz++) {
+                                Block support = loc.getWorld().getBlockAt(bx, footY - 1, bz);
+                                if (vanishBlockSet.contains(support.getType().name())) {
+                                    support.setType(Material.AIR);
+                                    vanishedBlocks.add(new BlockVector(bx, footY - 1, bz));
+                                }
                             }
                         }
                     }
@@ -103,6 +117,8 @@ public class SnakeGame implements Listener, IMinigame {
             vanishTask.cancel();
             vanishTask = null;
         }
+        vanishedBlocks.clear();
+        lastFootBlocks.clear();
 
         for (Player p : gameManager.getPlayers()) {
             p.setWalkSpeed(0.2f);
