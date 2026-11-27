@@ -44,8 +44,8 @@ public class GamePlayingTask implements Runnable {
 
     @Override
     public void run() {
-        if (countdown-- > 0) {
-            if (countdown < 5 && countdown >= 0) {
+        if (countdown>= 0) {
+            if (countdown < 5) {
                 String title = ChatColor.YELLOW + String.valueOf(countdown) + "秒后";
                 String subtitle = ChatColor.DARK_GREEN + "游戏即将结束";
                 for (Player p : gameManager.getPlayers()) {
@@ -54,7 +54,8 @@ public class GamePlayingTask implements Runnable {
                         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_PLING, 1.0f, 1.0f);
                 }
             }
-            if (countdown == 0) {
+            countdown--;
+            if (countdown < 0) {
                 this.cancel();
                 minigame.end();
                 gameManager.onMinigameEnd();

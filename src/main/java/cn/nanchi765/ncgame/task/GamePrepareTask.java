@@ -52,7 +52,7 @@ public class GamePrepareTask implements Runnable {
             this.cancel();
             return;
         }
-        if (countdown-- > 0) {
+        if (countdown>= 0) {
             if (countdown <= 10) {
                 String title = ChatColor.YELLOW + String.valueOf(countdown);
                 String subtitle = ChatColor.DARK_GREEN + gameConfig.subtitle();
@@ -64,7 +64,8 @@ public class GamePrepareTask implements Runnable {
                     }
                 }
             }
-            if (countdown == 0) {
+            countdown--;
+            if (countdown < 0) {
                 this.cancel();
                 gameManager.setGamePlayingTask(new GamePlayingTask(gameManager, minigame));
             }
