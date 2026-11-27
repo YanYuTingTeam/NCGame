@@ -37,11 +37,13 @@ public class SpeedrunGame implements Listener, IMinigame {
      * 每位玩家的出生点，用于掉落回溯和准备阶段锁定
      */
     private final Map<Player, Location> spawnPoints = new HashMap<>();
+    private final List<Player> participants = new ArrayList<>();
 
     public SpeedrunGame(JavaPlugin plugin, SpeedrunConfig config) {
         this.plugin = plugin;
         this.config = config;
         this.gameManager = NCGame.getInstance().getGameManager();
+        participants.addAll(gameManager.getAlivePlayers());
     }
 
     // ======================== 生命周期 ========================
@@ -104,7 +106,7 @@ public class SpeedrunGame implements Listener, IMinigame {
     }
 
     private Map<Player, Integer> buildRankings() {
-        return RankUtils.buildRaceRanking(gameManager.getAlivePlayers(), new ArrayList<>(finishedSet),
+        return RankUtils.buildRaceRanking(participants, new ArrayList<>(finishedSet),
                 p -> (int) Math.round(p.getLocation().distance(config.getWinRegionCenter())));
     }
 

@@ -31,12 +31,14 @@ public class ExtremeMinefieldGame implements Listener, IMinigame {
     private final GameManager gameManager;
     private final List<Player> finishedPlayers;
     private final Map<Player, Location> spawnPoints = new HashMap<>();
+    private final List<Player> participants = new ArrayList<>();
 
     public ExtremeMinefieldGame(JavaPlugin plugin, ExtremeMinefieldConfig config) {
         this.plugin = plugin;
         this.config = config;
         this.finishedPlayers = new ArrayList<>();
         this.gameManager = NCGame.getInstance().getGameManager();
+        participants.addAll(gameManager.getAlivePlayers());
     }
 
     @Override
@@ -63,7 +65,7 @@ public class ExtremeMinefieldGame implements Listener, IMinigame {
 
     @Override
     public void end() {
-        Map<Player, Integer> playerRank = RankUtils.buildRaceRanking(gameManager.getAlivePlayers(), finishedPlayers,
+        Map<Player, Integer> playerRank = RankUtils.buildRaceRanking(participants, finishedPlayers,
                 p -> (int) Math.round(p.getLocation().distance(config.getWinRegionCenter())));
 
         Map<Player, Integer> scoreAdd = RankUtils.calculateScores(playerRank);

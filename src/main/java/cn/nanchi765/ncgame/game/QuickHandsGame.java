@@ -33,11 +33,13 @@ public class QuickHandsGame implements Listener, IMinigame {
      * 用 Set 加速 contains 判定
      */
     private final Set<Player> finishedSet = new LinkedHashSet<>();
+    private final List<Player> participants = new ArrayList<>();
 
     public QuickHandsGame(JavaPlugin plugin, QuickHandsConfig config) {
         this.plugin = plugin;
         this.config = config;
         this.gameManager = NCGame.getInstance().getGameManager();
+        participants.addAll(gameManager.getAlivePlayers());
     }
 
     // ======================== 生命周期 ========================
@@ -131,7 +133,7 @@ public class QuickHandsGame implements Listener, IMinigame {
 
     private Map<Player, Integer> buildRankings() {
         double winY = config.getWinY();
-        return RankUtils.buildRaceRanking(gameManager.getAlivePlayers(), new ArrayList<>(finishedSet),
+        return RankUtils.buildRaceRanking(participants, new ArrayList<>(finishedSet),
                 p -> (int) Math.round(Math.abs(winY - p.getLocation().getY())));
     }
 
