@@ -169,7 +169,6 @@ public class SpeedrunGame implements Listener, IMinigame {
             Location spawn = spawnPoints.get(player);
             if (spawn != null) {
                 player.teleport(spawn);
-                player.sendMessage(ChatColor.RED + "你掉下去了，已传送回出生点！");
             }
             return;
         }
@@ -189,7 +188,6 @@ public class SpeedrunGame implements Listener, IMinigame {
                 Location spawn = spawnPoints.get(player);
                 if (spawn != null) {
                     player.teleport(spawn);
-                    player.sendMessage(ChatColor.RED + "你掉下去了，已传送回出生点！");
                 }
             }
         }
