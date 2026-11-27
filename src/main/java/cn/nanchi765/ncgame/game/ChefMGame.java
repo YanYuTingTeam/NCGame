@@ -89,8 +89,6 @@ public class ChefMGame implements Listener, IMinigame {
             p.teleport(spawn);
             scores.put(p, 0);
             taskIndex.put(p, 0);
-            p.getInventory().setItem(CHEF_SWORD_SLOT, getChefSword());
-            p.getInventory().setItem(TASK_DISPLAY_SLOT, getTaskItem(p));
         }
 
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -101,6 +99,8 @@ public class ChefMGame implements Listener, IMinigame {
         for (Player player : gameManager.getAlivePlayers()) {
             // 准备阶段开着箱子/熔炉的界面跨入游戏,开局先关闭,防止瞬间搬空物资
             player.closeInventory();
+            player.getInventory().setItem(CHEF_SWORD_SLOT, getChefSword());
+            player.getInventory().setItem(TASK_DISPLAY_SLOT, getTaskItem(player));
             int idx = taskIndex.getOrDefault(player, 0);
             if (idx < tasks.size()) {
                 ChefMConfig.Task task = tasks.get(idx);
