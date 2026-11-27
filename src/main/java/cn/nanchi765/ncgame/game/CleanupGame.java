@@ -7,6 +7,8 @@ import cn.nanchi765.ncgame.utils.GameUtils;
 import cn.nanchi765.ncgame.utils.RankUtils;
 import lombok.Getter;
 import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
@@ -28,6 +30,11 @@ public class CleanupGame implements Listener, IMinigame {
     @Getter
     private final CleanupConfig config;
     private final Map<Player, Integer> blockCounts = new HashMap<>();
+    private static final Set<Material> ATTACHED_PLANTS = EnumSet.of(
+            Material.RED_MUSHROOM, Material.BROWN_MUSHROOM, Material.RED_ROSE, Material.YELLOW_FLOWER,
+            Material.LONG_GRASS, Material.SAPLING, Material.CROPS, Material.CARROT, Material.POTATO,
+            Material.SUGAR_CANE_BLOCK, Material.TORCH, Material.NETHER_WARTS, Material.WATER_LILY,
+            Material.PUMPKIN_STEM, Material.MELON_STEM, Material.DEAD_BUSH);
 
     public CleanupGame(JavaPlugin plugin, CleanupConfig config) {
         this.plugin = plugin;
@@ -139,6 +146,10 @@ public class CleanupGame implements Listener, IMinigame {
             }
             event.setCancelled(true);
         } else {
+            Block above = event.getBlock().getRelative(BlockFace.UP);
+            if (ATTACHED_PLANTS.contains(above.getType())) {
+                above.breakNaturally();
+            }
             event.setDropItems(false);
             blockCounts.merge(player, 1, Integer::sum);
             player.sendTitle("", ChatColor.GREEN + "你获得了 " + ChatColor.YELLOW + "1" + ChatColor.GREEN + " 分。", 5, 20, 5);
