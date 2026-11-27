@@ -109,8 +109,7 @@ public class CleanupGame implements Listener, IMinigame {
             Player p = entry.getKey();
             int r = entry.getValue();
             int add = scoreAdd.getOrDefault(p, 0);
-            int blocks = blockCounts.getOrDefault(p, 0);
-            Bukkit.broadcastMessage("第" + r + "名：" + ChatColor.WHITE + p.getName() + " (破坏 " + blocks + " 块) (+" + add + "积分)");
+            Bukkit.broadcastMessage("第" + r + "名：" + ChatColor.WHITE + p.getName() + " (+" + add + "积分)");
             count++;
         }
 
