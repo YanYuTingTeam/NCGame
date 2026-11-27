@@ -23,6 +23,7 @@ import java.util.*;
 public class SnakeGame implements Listener, IMinigame {
 
     private static final String GAME_NAME = "贪吃蛇";
+    private static final double PLAYER_HALF_WIDTH = 0.3;
 
     private final JavaPlugin plugin;
     @Getter
@@ -81,9 +82,15 @@ public class SnakeGame implements Listener, IMinigame {
                     return;
                 }
                 for (Player p : gameManager.getAlivePlayers()) {
-                    Block below = p.getLocation().getBlock().getRelative(0, -1, 0);
-                    if (vanishBlockSet.contains(below.getType().name())) {
-                        below.setType(Material.AIR);
+                    Location loc = p.getLocation();
+                    int baseY = loc.getBlockY() - 1;
+                    for (int bx = (int) Math.floor(loc.getX() - PLAYER_HALF_WIDTH); bx <= (int) Math.floor(loc.getX() + PLAYER_HALF_WIDTH); bx++) {
+                        for (int bz = (int) Math.floor(loc.getZ() - PLAYER_HALF_WIDTH); bz <= (int) Math.floor(loc.getZ() + PLAYER_HALF_WIDTH); bz++) {
+                            Block below = loc.getWorld().getBlockAt(bx, baseY, bz);
+                            if (vanishBlockSet.contains(below.getType().name())) {
+                                below.setType(Material.AIR);
+                            }
+                        }
                     }
                 }
             }
