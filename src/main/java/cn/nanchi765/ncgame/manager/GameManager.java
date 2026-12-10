@@ -176,6 +176,9 @@ public class GameManager {
             return;
         }
 
+        if (currentStatus == Status.PREPARE && currentGame != null) {
+            org.bukkit.event.HandlerList.unregisterAll(currentGame);
+        }
         currentGame = null;
         currentStatus = Status.ENDED;
 
@@ -225,16 +228,9 @@ public class GameManager {
     }
 
     // ==================== 地图重置 ====================
-    private void backupAllGameWorlds() {
-        for (String world : gameWorldNames) {
-            NCGame.getInstance().getWorldResetManager().backupWorld(world);
-        }
-    }
-
-    private void resetAllGameWorlds() {
+    public void resetAllGameWorlds() {
         for (String world : gameWorldNames) {
             NCGame.getInstance().getWorldResetManager().resetWorld(world);
         }
-        Bukkit.getScheduler().runTaskLater(NCGame.getInstance(), this::backupAllGameWorlds, 100L);
     }
 }

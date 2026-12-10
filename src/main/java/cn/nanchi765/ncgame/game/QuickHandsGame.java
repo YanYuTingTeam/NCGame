@@ -86,6 +86,13 @@ public class QuickHandsGame implements Listener, IMinigame {
     @Override
     public void eliminatePlayer(Player player) {
         gameManager.eliminatePlayer(player);
+        finishIfEveryoneDone();
+    }
+
+    private void finishIfEveryoneDone() {
+        if (gameManager.getGamePlayingTask() != null && finishedSet.containsAll(gameManager.getAlivePlayers())) {
+            gameManager.getGamePlayingTask().setCountdown(0);
+        }
     }
 
     // ======================== 工具发放 ========================
@@ -170,9 +177,7 @@ public class QuickHandsGame implements Listener, IMinigame {
             p.sendTitle("", title, 10, 30, 10);
         }
 
-        if (finishedSet.size() == gameManager.getAlivePlayers().size()) {
-            gameManager.getGamePlayingTask().setCountdown(0);
-        }
+        finishIfEveryoneDone();
     }
 
     // ======================== 事件监听 ========================

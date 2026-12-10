@@ -70,7 +70,7 @@ public class KnockbackBattleGame implements Listener, IMinigame {
         for (Player p : gameManager.getAlivePlayers()) {
             p.getInventory().clear();
             p.getInventory().setItem(0, stick);
-            p.setAllowFlight(true);
+            p.setAllowFlight(config.isDoubleJumpEnabled());
             p.setFlying(false);
             hasDoubleJumped.put(p.getUniqueId(), false);
         }
@@ -162,6 +162,7 @@ public class KnockbackBattleGame implements Listener, IMinigame {
         }
 
         // 二段跳落地重置
+        if (!config.isDoubleJumpEnabled()) return;
         UUID uuid = player.getUniqueId();
         if (hasDoubleJumped.getOrDefault(uuid, false) || !player.getAllowFlight()) {
             if (isOnGround(player, config.getFallTest())) {
@@ -173,6 +174,7 @@ public class KnockbackBattleGame implements Listener, IMinigame {
 
     @EventHandler
     public void onToggleFlight(PlayerToggleFlightEvent event) {
+        if (!config.isDoubleJumpEnabled()) return;
         Player player = event.getPlayer();
         if (!GameUtils.isAlive(player)) return;
 

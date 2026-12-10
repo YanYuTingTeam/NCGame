@@ -129,6 +129,11 @@ public class ExtremeMinefieldConfig implements GameConfig {
         return config.getInt("game.trap.effect.count", 30);
     }
 
+    @Override
+    public Location getSpectatorRegionCenter() {
+        return GameConfig.regionCenter(getSpectatorSpawn(), config.getConfigurationSection("game.spectator.region.center"));
+    }
+
     public double getSpectatorRegionRadius() {
         return config.getDouble("game.spectator.region.radius", 50.0);
     }

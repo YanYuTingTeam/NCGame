@@ -103,6 +103,13 @@ public class SpeedrunGame implements Listener, IMinigame {
     @Override
     public void eliminatePlayer(Player player) {
         gameManager.eliminatePlayer(player);
+        finishIfEveryoneDone();
+    }
+
+    private void finishIfEveryoneDone() {
+        if (gameManager.getGamePlayingTask() != null && finishedSet.containsAll(gameManager.getAlivePlayers())) {
+            gameManager.getGamePlayingTask().setCountdown(0);
+        }
     }
 
     private Map<Player, Integer> buildRankings() {
@@ -146,9 +153,7 @@ public class SpeedrunGame implements Listener, IMinigame {
             p.sendTitle("", msg, 10, 30, 10);
         }
 
-        if (finishedSet.size() == gameManager.getAlivePlayers().size()) {
-            gameManager.getGamePlayingTask().setCountdown(0);
-        }
+        finishIfEveryoneDone();
     }
 
     @EventHandler

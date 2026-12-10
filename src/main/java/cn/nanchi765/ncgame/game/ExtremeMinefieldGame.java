@@ -116,9 +116,7 @@ public class ExtremeMinefieldGame implements Listener, IMinigame {
                 for (Player p : gameManager.getPlayers()) {
                     p.sendTitle("", msg, 10, 30, 10);
                 }
-                if (finishedPlayers.size() == alivePlayers.size()) {
-                    gameManager.getGamePlayingTask().setCountdown(0);
-                }
+                finishIfEveryoneDone();
             }
         }
     }
@@ -173,5 +171,12 @@ public class ExtremeMinefieldGame implements Listener, IMinigame {
     @Override
     public void eliminatePlayer(Player player) {
         gameManager.eliminatePlayer(player);
+        finishIfEveryoneDone();
+    }
+
+    private void finishIfEveryoneDone() {
+        if (gameManager.getGamePlayingTask() != null && finishedPlayers.containsAll(gameManager.getAlivePlayers())) {
+            gameManager.getGamePlayingTask().setCountdown(0);
+        }
     }
 }

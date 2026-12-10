@@ -137,7 +137,7 @@ public class PlayingListener implements Listener {
         }
 
         // 旁观者边界限制
-        Location center = config.getSpectatorSpawn();
+        Location center = config.getSpectatorRegionCenter();
         if (center == null || !player.getWorld().equals(center.getWorld())) return;
         if (player.getLocation().distanceSquared(center) > config.getSpectatorRegionRadius() * config.getSpectatorRegionRadius()) {
             player.teleport(center);

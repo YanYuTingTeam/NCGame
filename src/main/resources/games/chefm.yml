@@ -55,6 +55,7 @@ game:
       items:
         - RAW_FISH
         - SUGAR
+        - PUMPKIN
         - MILK_BUCKET
       amount-min: 1
       amount-max: 3

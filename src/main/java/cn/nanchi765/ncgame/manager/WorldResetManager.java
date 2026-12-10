@@ -23,99 +23,164 @@ public class WorldResetManager {
         if (!backupFolder.exists()) backupFolder.mkdirs();
     }
 
-    /**
-     * 备份一个世界到备份文件夹
-     */
+    private Path worldDirectory(World world, String worldName) throws IOException {
+        File root = Bukkit.getWorldContainer().getCanonicalFile();
+        File folder = world == null ? new File(root, worldName) : world.getWorldFolder();
+        Path live = folder.getCanonicalFile().toPath();
+        Path backups = backupFolder.getCanonicalFile().toPath();
+        if (live.equals(root.toPath()) || !live.startsWith(root.toPath())
+                || backups.startsWith(live) || live.startsWith(backups)) {
+            throw new IOException("无效的世界目录");
+        }
+        return live;
+    }
+
+    private Path backupDirectory(String worldName) throws IOException {
+        Path root = backupFolder.getCanonicalFile().toPath();
+        Path backup = new File(backupFolder, worldName).getCanonicalFile().toPath();
+        if (backup.equals(root) || !backup.startsWith(root)) throw new IOException("无效的备份目录");
+        return backup;
+    }
+
     public void backupWorld(String worldName) {
         World world = Bukkit.getWorld(worldName);
         if (world == null) {
-            plugin.getLogger().warning("无法备份世界 " + worldName + "：世界未加载");
+            plugin.getLogger().warning("无法备份未加载的世界：" + worldName);
             return;
         }
-
-        File worldFolder = world.getWorldFolder();
-        File dest = new File(backupFolder, worldName);
-
         try {
-            // 先删除旧备份
-            if (dest.exists()) deleteDirectory(dest);
-            copyDirectory(worldFolder, dest);
-            plugin.getLogger().info("世界 " + worldName + " 备份成功");
-        } catch (IOException e) {
-            plugin.getLogger().severe("备份世界 " + worldName + " 失败: " + e.getMessage());
+            Path live = worldDirectory(world, worldName);
+            Path backup = backupDirectory(worldName);
+            world.save();
+            snapshot(live, backup);
+        } catch (IOException | RuntimeException failure) {
+            plugin.getLogger().severe("备份世界 " + worldName + " 失败：" + failure.getMessage());
         }
     }
 
-    /**
-     * 重置世界：卸载 → 删除 → 从备份复制 → 重新加载
-     */
-    public void resetWorld(String worldName) {
-        World oldWorld = Bukkit.getWorld(worldName);
-        File worldFolder = (oldWorld != null) ? oldWorld.getWorldFolder() : new File(Bukkit.getWorldContainer(), worldName);
-
-        // 如果世界已加载，先卸载
-        if (oldWorld != null) {
-            // 将玩家踢出（应由调用者保证此时无玩家）
-            oldWorld.getPlayers().forEach(p -> p.teleport(Bukkit.getWorlds().get(0).getSpawnLocation()));
-            Bukkit.unloadWorld(oldWorld, false);
-        }
-
-        // 删除当前世界文件夹
-        if (worldFolder.exists()) {
+    private void snapshot(Path live, Path backup) throws IOException {
+        Files.createDirectories(backup.getParent());
+        Path stage = Files.createTempDirectory(backup.getParent(), ".ncgame-snapshot-");
+        Path previous = stage.resolve("previous");
+        Path snapshot = stage.resolve("snapshot");
+        try {
+            copyDirectory(live, snapshot);
+            validateMap(snapshot);
+            if (Files.exists(backup)) Files.move(backup, previous);
             try {
-                deleteDirectory(worldFolder);
-            } catch (IOException e) {
-                plugin.getLogger().severe("删除世界 " + worldName + " 失败: " + e.getMessage());
+                Files.move(snapshot, backup);
+            } catch (IOException failure) {
+                if (Files.exists(previous)) Files.move(previous, backup);
+                throw failure;
+            }
+            deleteDirectory(previous);
+        } finally {
+            if (!Files.exists(previous)) deleteDirectory(stage);
+        }
+    }
+
+    /** Restore a saved arena, or take its first snapshot without removing the arena. */
+    public void resetWorld(String worldName) {
+        World world = Bukkit.getWorld(worldName);
+        try {
+            Path live = worldDirectory(world, worldName);
+            Path backup = backupDirectory(worldName);
+            if (!Files.isDirectory(backup)) {
+                if (!Files.isDirectory(live)) {
+                    plugin.getLogger().warning("未找到地图或备份：" + worldName);
+                    return;
+                }
+                if (world != null) world.save();
+                snapshot(live, backup);
+                if (world == null && Bukkit.createWorld(new WorldCreator(worldName)) == null) {
+                    throw new IOException("无法加载原地图");
+                }
                 return;
             }
-        }
 
-        // 从备份恢复
-        File backup = new File(backupFolder, worldName);
-        if (!backup.exists()) {
-            plugin.getLogger().severe("世界 " + worldName + " 的备份不存在，无法重置");
-            return;
-        }
-
-        try {
-            copyDirectory(backup, worldFolder);
-        } catch (IOException e) {
-            plugin.getLogger().severe("恢复世界 " + worldName + " 失败: " + e.getMessage());
-            return;
-        }
-
-        // 重新加载世界
-        WorldCreator creator = new WorldCreator(worldName);
-        World loaded = Bukkit.createWorld(creator);
-        if (loaded != null) {
-            loaded.setAutoSave(true);
-        }
-        plugin.getLogger().info("世界 " + worldName + " 重置完成");
-    }
-
-    private void copyDirectory(File source, File target) throws IOException {
-        Path src = source.toPath();
-        Path dest = target.toPath();
-        Files.walk(src).forEach(s -> {
-            Path d = dest.resolve(src.relativize(s));
-            try {
-                if (Files.isDirectory(s)) {
-                    if (!Files.exists(d)) Files.createDirectories(d);
-                } else {
-                    Files.copy(s, d, StandardCopyOption.REPLACE_EXISTING);
-                }
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            if (world != null && world.equals(Bukkit.getWorlds().get(0))) {
+                plugin.getLogger().warning("无法卸载主世界进行重置：" + worldName);
+                return;
             }
-        });
+            Path stage = Files.createTempDirectory(live.getParent(), ".ncgame-restore-");
+            Path previous = stage.resolve("previous");
+            Path restored = stage.resolve("restored");
+            try {
+                copyDirectory(backup, restored);
+                validateMap(restored);
+                if (world != null) {
+                    for (org.bukkit.entity.Player player : world.getPlayers()) {
+                        player.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
+                    }
+                    if (!Bukkit.unloadWorld(world, false)) {
+                        plugin.getLogger().warning("无法卸载世界：" + worldName);
+                        return;
+                    }
+                }
+                if (Files.exists(live)) {
+                    try {
+                        Files.move(live, previous);
+                    } catch (IOException failure) {
+                        if (world != null && Bukkit.getWorld(worldName) == null && Files.isDirectory(live)) {
+                            Bukkit.createWorld(new WorldCreator(worldName));
+                        }
+                        throw failure;
+                    }
+                }
+                try {
+                    Files.move(restored, live);
+                    World loaded = Bukkit.createWorld(new WorldCreator(worldName));
+                    if (loaded == null) throw new IOException("无法加载还原的地图");
+                    loaded.setAutoSave(true);
+                } catch (IOException | RuntimeException failure) {
+                    World partial = Bukkit.getWorld(worldName);
+                    if (partial != null && !Bukkit.unloadWorld(partial, false)) {
+                        throw new IOException("还原的世界仍在使用；原地图保存在 " + previous, failure);
+                    }
+                    if (Bukkit.getWorld(worldName) != null) {
+                        throw new IOException("无法卸载还原的世界；原地图保存在 " + previous, failure);
+                    }
+                    if (Files.exists(live)) Files.move(live, stage.resolve("failed"));
+                    if (Files.exists(previous)) {
+                        Files.move(previous, live);
+                        if (world != null) Bukkit.createWorld(new WorldCreator(worldName));
+                    }
+                    throw failure;
+                }
+                deleteDirectory(previous);
+            } finally {
+                // Preserve the original for recovery if replacing or loading the restored map failed.
+                if (!Files.exists(previous)) deleteDirectory(stage);
+            }
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().severe("地图 " + worldName + " 操作失败：" + e.getMessage());
+        }
     }
 
-    private void deleteDirectory(File directory) throws IOException {
-        if (directory.exists()) {
-            Files.walk(directory.toPath())
-                    .sorted(Comparator.reverseOrder())
-                    .map(Path::toFile)
-                    .forEach(File::delete);
+    private void validateMap(Path directory) throws IOException {
+        Path level = directory.resolve("level.dat");
+        if (!Files.isRegularFile(level) || !Files.isReadable(level) || Files.size(level) == 0) {
+            throw new IOException("地图缺少可读的 level.dat");
+        }
+    }
+
+    private void copyDirectory(Path source, Path target) throws IOException {
+        try (java.util.stream.Stream<Path> paths = Files.walk(source)) {
+            for (java.util.Iterator<Path> it = paths.iterator(); it.hasNext();) {
+                Path path = it.next();
+                Path dest = target.resolve(source.relativize(path));
+                if (Files.isDirectory(path)) Files.createDirectories(dest);
+                else Files.copy(path, dest, StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+    }
+
+    private void deleteDirectory(Path directory) throws IOException {
+        if (!Files.exists(directory)) return;
+        try (java.util.stream.Stream<Path> paths = Files.walk(directory)) {
+            for (java.util.Iterator<Path> it = paths.sorted(Comparator.reverseOrder()).iterator(); it.hasNext();) {
+                Files.delete(it.next());
+            }
         }
     }
 }

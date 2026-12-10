@@ -108,6 +108,11 @@ public class BombSheepConfig implements GameConfig {
         return new Location(world, x, y, z, yaw, pitch);
     }
 
+    @Override
+    public Location getSpectatorRegionCenter() {
+        return GameConfig.regionCenter(getSpectatorSpawn(), config.getConfigurationSection("game.spectator.region.center"));
+    }
+
     public double getSpectatorRegionRadius() {
         return config.getDouble("game.spectator.region.radius", 50.0);
     }

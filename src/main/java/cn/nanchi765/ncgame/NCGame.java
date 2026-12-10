@@ -2,7 +2,6 @@ package cn.nanchi765.ncgame;
 
 import cn.nanchi765.ncgame.config.EnableGameConfig;
 import cn.nanchi765.ncgame.config.LobbyConfig;
-import cn.nanchi765.ncgame.config.game.*;
 import cn.nanchi765.ncgame.listener.LobbyListener;
 import cn.nanchi765.ncgame.listener.MOTDListener;
 import cn.nanchi765.ncgame.listener.PlayingListener;
@@ -79,9 +78,7 @@ public class NCGame extends JavaPlugin {
 
         worldResetManager = new WorldResetManager(this);
         // 开服时重置所有游戏世界（如果已有备份则恢复，否则保持原样）
-        resetAllGameWorlds();
-        // 将当前干净状态备份，供后续重置使用
-        backupAllGameWorlds();
+        gameManager.resetAllGameWorlds();
 
         // 初始化数据管理器，恢复持久化积分
         playerDataManager = new PlayerDataManager(this);
@@ -96,22 +93,6 @@ public class NCGame extends JavaPlugin {
         getLogger().info("NCGame enabled.");
     }
 
-    private void backupAllGameWorlds() {
-        Set<String> worlds = new HashSet<>();
-        worlds.add(new SnowSpleefConfig(new File(getDataFolder(), "snowspleef.yml")).getWorldName());
-        worlds.add(new QuickHandsConfig(new File(getDataFolder(), "quickhands.yml")).getWorldName());
-        worlds.add(new ExtremeMinefieldConfig(new File(getDataFolder(), "extrememinefield.yml")).getWorldName());
-        worlds.add(new CleanupConfig(new File(getDataFolder(), "cleanup.yml")).getWorldName());
-        worlds.add(new SpeedrunConfig(new File(getDataFolder(), "speedrun.yml")).getWorldName());
-        worlds.add(new OneHitKillConfig(new File(getDataFolder(), "onehitkill.yml")).getWorldName());
-        worlds.add(new ChefMConfig(new File(getDataFolder(), "chefm.yml")).getWorldName());
-        worlds.add(new BombSheepConfig(new File(getDataFolder(), "bombsheep.yml")).getWorldName());
-        worlds.add(new KnockbackBattleConfig(new File(getDataFolder(), "knockbackbattle.yml")).getWorldName());
-        worlds.add(new SnakeConfig(new File(getDataFolder(), "snake.yml")).getWorldName());
-        worlds.add(new FaithBlockConfig(new File(getDataFolder(), "faithblock.yml")).getWorldName());
-        for (String world : worlds) worldResetManager.backupWorld(world);
-    }
-
     @Override
     public void onDisable() {
         if (playerDataManager != null) playerDataManager.close();   // 新增
@@ -124,20 +105,5 @@ public class NCGame extends JavaPlugin {
         playerDataManager.savePlayerScore(player, newScore);
     }
 
-    private void resetAllGameWorlds() {
-        Set<String> worlds = new HashSet<>();
-        worlds.add(new SnowSpleefConfig(new File(getDataFolder(), "snowspleef.yml")).getWorldName());
-        worlds.add(new QuickHandsConfig(new File(getDataFolder(), "quickhands.yml")).getWorldName());
-        worlds.add(new ExtremeMinefieldConfig(new File(getDataFolder(), "extrememinefield.yml")).getWorldName());
-        worlds.add(new CleanupConfig(new File(getDataFolder(), "cleanup.yml")).getWorldName());
-        worlds.add(new SpeedrunConfig(new File(getDataFolder(), "speedrun.yml")).getWorldName());
-        worlds.add(new OneHitKillConfig(new File(getDataFolder(), "onehitkill.yml")).getWorldName());
-        worlds.add(new ChefMConfig(new File(getDataFolder(), "chefm.yml")).getWorldName());
-        worlds.add(new BombSheepConfig(new File(getDataFolder(), "bombsheep.yml")).getWorldName());
-        worlds.add(new KnockbackBattleConfig(new File(getDataFolder(), "knockbackbattle.yml")).getWorldName());
-        worlds.add(new SnakeConfig(new File(getDataFolder(), "snake.yml")).getWorldName());
-        worlds.add(new FaithBlockConfig(new File(getDataFolder(), "faithblock.yml")).getWorldName());
-        for (String world : worlds) worldResetManager.resetWorld(world);
-        Bukkit.getScheduler().runTaskLater(this, this::backupAllGameWorlds, 100L);
-    }
+
 }
